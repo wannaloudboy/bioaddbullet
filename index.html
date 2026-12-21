@@ -83,6 +83,8 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cut{position:absolute;width:44%;padding:.3em .5em .4em;border:.18em solid var(--ink);box-shadow:.2em .24em 0 var(--ink);--r:-3deg;--bg:#ffe066;background:radial-gradient(circle,rgba(27,27,47,.14) .09em,transparent .13em) 0 0/.6em .6em,var(--bg);transform:rotate(var(--r)) scale(.8);opacity:0;animation:pop .3s ease-out forwards;text-align:center}
 .cut.out{animation:cutout .2s ease-in forwards}
 .cut.tl{left:2%;top:21%}
+.cut.low .sfx{color:var(--red)!important;font-size:1.5em}
+.cut.low{left:9%;width:82%;top:58%;--r:1deg}
 .cut.bl{left:2%;top:63%}
 .cut.br{right:2%;top:67%;--r:3deg}
 .cut.tr{right:2%;top:26%;--r:3deg}
@@ -158,7 +160,8 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
     <h2>어떤 차로 갈까?</h2>
     <div id="cards" style="width:100%;display:flex;flex-direction:column;gap:.55em"></div>
     <button class="btn" id="btnGo" style="margin-top:.3em">이걸로 간다!</button>
-    <div class="foot">※ 고유효과는 아직 미정입니다</div>
+    <button class="btn alt" id="btnSelBack" style="font-size:1.05em;margin-top:.2em">← 이전 화면</button>
+    <div class="foot">※ ??? 는 플레이하면 알 수 있어요</div>
   </div>
 
   <div id="story" class="screen">
@@ -174,6 +177,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div class="box" id="rBox"></div>
     <button class="btn" id="btnRetry">다시 달리기</button>
     <button class="btn alt" id="btnCar">차 바꾸기</button>
+    <button class="btn alt" id="btnHome" style="background:#8f7bff">메인화면</button>
   </div>
 </div>
 
@@ -187,9 +191,9 @@ const laneX=i=>C.roadL+C.laneW*(i+.5);
 
 // 차량: load=키오스크 적재량(=생명력, 최대10), spd=스피드(최대10)
 const CARS=[
- {id:'kia',name:'1호차',sub:'KA4 카니발 · 블랙',load:10,spd:5,w:44,h:88,ability:'미정',diff:'초보'},
- {id:'mabung',name:'마붕이',sub:'마세라티 콰트로포르테 · 블랙',load:5,spd:7,w:42,h:96,ability:'미정',diff:'중수'},
- {id:'mangsha',name:'망샤차',sub:'벤츠 C클래스 카브리올레 · 화이트',load:3,spd:10,w:42,h:84,ability:'미정',diff:'고수'}
+ {id:'kia',name:'1호차',sub:'KA4 카니발 · 블랙',load:10,spd:5,w:44,h:88,ability:'사고가 나면 탑승자는 반죽이 된다',diff:'초보'},
+ {id:'mabung',name:'마붕이',sub:'마세라티 콰트로포르테 · 블랙',load:5,spd:7,w:42,h:96,ability:'???',diff:'중수'},
+ {id:'mangsha',name:'망샤차',sub:'벤츠 C클래스 카브리올레 · 화이트',load:3,spd:10,w:42,h:84,ability:'???',diff:'고수'}
 ];
 const speedMult=s=>.75+s*.05;   // 스피드 5→1.0 / 7→1.1 / 10→1.25
 
@@ -284,7 +288,23 @@ function music(){
   mNext+=C.beat/4;mStep++;
  }
 }
-function musicStart(){if(!AC)return;musicOn=true;mNext=AC.currentTime+.05;mStep=0}
+/* ---- BGM (업로드 음원) ---- */
+const BGM_SRC={title:'assets/bgm_title.mp3',kia:'assets/bgm_kia.mp3',mabung:'assets/bgm_mabung.mp3',mangsha:'assets/bgm_mangsha.mp3'};
+const BGM_EL={};let bgmCur=null;
+function bgm(name){
+ if(bgmCur&&bgmCur!==name){const o=BGM_EL[bgmCur];if(o){o.pause()}}
+ const prev=bgmCur;bgmCur=name;
+ if(!name)return;
+ let el=BGM_EL[name];
+ if(!el){el=BGM_EL[name]=new Audio(BGM_SRC[name]);el.loop=true;el.preload='auto';el.volume=name==='title'?.7:.6}
+ el.muted=muted;
+ if(prev===name&&!el.paused)return;
+ if(prev!==name||el.paused){try{el.currentTime=0}catch(e){}}
+ const p=el.play();if(p&&p.catch)p.catch(()=>{bgmCur=null});
+}
+function bgmMute(){Object.values(BGM_EL).forEach(e=>e.muted=muted)}
+document.addEventListener('pointerdown',()=>{if((S==='title'||S==='info'||S==='select')&&!bgmCur)bgm('title')},true);
+function musicStart(){}
 function musicStop(){musicOn=false}
 
 /* ====================== 차량 그리기 (이미지 없을 때 대체) ====================== */
@@ -364,7 +384,7 @@ const cuts=$('#cuts'),bubble=$('#bubble');
 
 function newGame(car){
  G={car,hp:car.load,maxHp:car.load,spdMul:speedMult(car.spd),t:0,dist:0,lane:1,x:laneX(1),tx:laneX(1),tilt:0,obs:[],items:[],deer:[],projs:[],tele:[],fx:[],queue:[],nextSpawn:700,
-  speedUp:0,ghost:0,shield:0,inv:0,score:0,near:0,combo:0,picked:0,evIdx:0,lmIdx:1,zoneSeen:{},prevOpen:1,ended:null,endT:0,shake:0,flash:0,bump:0,beat:-1,cutCd:{},cutN:0,boss:null,hitCount:0,introT:0,itemIdx:0,scroll:0};
+  speedUp:0,ghost:0,shield:0,inv:0,score:0,near:0,combo:0,picked:0,evIdx:0,lmIdx:1,zoneSeen:{},prevOpen:1,ended:null,endT:0,shake:0,flash:0,bump:0,beat:-1,cutCd:{},cutN:0,boss:null,hitCount:0,introT:0,itemIdx:0,revived:false,reviveT:0,scroll:0};
  bubble.style.display='none';$('#intro').style.display='none';
 }
 const progress=()=>clamp(G.dist/C.total,0,1);
@@ -523,7 +543,14 @@ function nearMiss(){
 }
 function hit(){
  if(G.shield>0){G.shield=0;G.inv=.8;sfx('shield');G.fx.push({txt:'방어!',x:G.x,y:C.PY-60,life:.8,col:'#7df'});return}
- G.hp--;G.hitCount++;G.inv=1.4;G.combo=0;G.shake=.3;sfx('hit');punch();cut('hit');
+ G.hp--;G.hitCount++;G.inv=1.4;G.combo=0;G.shake=.3;sfx('hit');punch();
+ if(G.hp<=0&&G.car.id==='mabung'&&!G.revived){
+  G.revived=true;G.hp=1;G.inv=3;G.reviveT=3;sfx('super');
+  cut('','천룡인의 권위!','목숨이 하나 더 늘었다! 부활!!','👑','super','mid',3400);
+  for(let i=0;i<18;i++)G.fx.push({p:1,x:G.x,y:C.PY,vx:rnd(-160,160),vy:rnd(-220,40),life:.8,col:pick(['#ffd23f','#fff','#ffb020'])});
+  return;
+ }
+ cut('hit');
  for(let i=0;i<10;i++)G.fx.push({p:1,x:G.x,y:C.PY,vx:rnd(-140,140),vy:rnd(-180,50),life:.5,col:pick(['#ff0','#f80','#fff'])});
  if(G.hp<=0)endGame('lose');
 }
@@ -539,7 +566,8 @@ function pickItem(it){
  cut('',d.name+'!',sub,d.face,d.rar,null,d.rar==='super'?3200:2500);
 }
 function endGame(r){
- if(G.ended)return;G.ended=r;G.endT=0;musicStop();say('');
+ if(G.ended)return;G.ended=r;G.endT=0;musicStop();bgm(null);say('');
+ if(G.car.id==='mangsha')cut('','아프지 마세요 망샤님 ㅠ',null,'🥺','info','low',3600);
  if(r==='win'){cut('win');sfx('win')}
  else{cut('lose','배송 실패!',null,null,'hit','mid',2600);sfx('lose')}
 }
@@ -552,7 +580,7 @@ function update(dt){
  
  G.x+=(G.tx-G.x)*Math.min(1,dt*14);
  G.tilt=clamp((G.tx-G.x)*.004,-.25,.25);
- G.inv=Math.max(0,G.inv-dt);G.shake=Math.max(0,G.shake-dt);G.flash=Math.max(0,G.flash-dt);
+ G.reviveT=Math.max(0,G.reviveT-dt);G.inv=Math.max(0,G.inv-dt);G.shake=Math.max(0,G.shake-dt);G.flash=Math.max(0,G.flash-dt);
  if(S==='ready'){G.dist+=60*dt;G.scroll+=60*dt;return}
  if(G.speedUp>0)G.speedUp-=dt;
  if(G.introT>0){G.introT-=dt;if(!G.boss||G.boss.done)G.nextSpawn=Math.max(G.nextSpawn,G.dist+Math.max(170,C.base*G.spdMul*1.2*1.8))}
@@ -607,7 +635,7 @@ function update(dt){
  for(const f of G.fx){f.life-=dt;if(f.p){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=500*dt}else f.y-=40*dt}
  G.fx=G.fx.filter(f=>f.life>0);
  G.score+=v*dt/100;
- if(G.ended&&G.endT>(G.ended==='win'?3:2.6)&&S!=='over')showResult();
+ if(G.ended&&G.endT>(G.ended==='win'?3.8:3.4)&&S!=='over')showResult();
  hudFrame();
 }
 
@@ -681,6 +709,7 @@ function draw(){
  }
  // 플레이어
  ctx.save();ctx.translate(G.x,C.PY);
+ if(G.reviveT>0){ctx.fillStyle='rgba(255,215,0,.3)';ctx.beginPath();ctx.ellipse(0,0,G.car.w*.95,G.car.h*.75,0,0,7);ctx.fill();ctx.strokeStyle='rgba(255,215,0,.9)';ctx.lineWidth=3;ctx.stroke()}
  if(G.ghost>0){ctx.fillStyle='rgba(255,215,0,.28)';ctx.beginPath();ctx.ellipse(0,0,G.car.w*.9,G.car.h*.7,0,0,7);ctx.fill();ctx.globalAlpha=.65}
  if(G.inv>0&&G.ghost<=0)ctx.globalAlpha=.6;
  {
@@ -740,10 +769,11 @@ function buildCards(){
   const pv=d.querySelector('.pv');
   if(has('car45_'+c.id)){pv.innerHTML=`<img src="assets/car45_${c.id}.png" alt="${c.name}">`}
   else{pv.innerHTML='<canvas width="88" height="124"></canvas>';const cc=pv.querySelector('canvas').getContext('2d');cc.translate(44,62);cc.scale(.95,.95);drawVehicle(cc,c.id,c.w,c.h,'#000')}
-  d.onclick=()=>{carSel=i;box.querySelectorAll('.card').forEach((x,j)=>x.classList.toggle('sel',j===i));sfx('move')};
+  d.onclick=()=>{carSel=i;bgm(c.id);box.querySelectorAll('.card').forEach((x,j)=>x.classList.toggle('sel',j===i));sfx('move')};
  });
 }
 function toStory(){
+ bgm(CARS[carSel].id);
  const st=$('#story');const c=st.cloneNode(true);st.replaceWith(c);show('story');S='story';
  const sp=[...c.querySelectorAll('.sp')],hint=c.querySelector('.hint');
  sp.forEach((x,i)=>x.classList.toggle('hid',i>0));
@@ -757,7 +787,7 @@ function toStory(){
 }
 function startReady(){
  if(S!=='story')return;clearTimeout(storyTimer);
- newGame(CARS[carSel]);S='ready';hudKey='';show('ready');hudFrame();
+ newGame(CARS[carSel]);bgm(CARS[carSel].id);S='ready';hudKey='';show('ready');hudFrame();
  musicStart();
  const el=$('#count');let n=3;
  const tick=()=>{
@@ -815,12 +845,14 @@ const INFO={
 function infoTab(t){document.querySelectorAll('#info .tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#infoBody').innerHTML=INFO[t]();$('#infoBody').scrollTop=0}
 document.querySelectorAll('#info .tabs button').forEach(b=>b.onclick=()=>{infoTab(b.dataset.t);sfx('move')});
 $('#btnInfo').onclick=()=>{initAudio();sfx('item');infoTab('how');show('info');S='info'};
-$('#btnInfoBack').onclick=()=>{sfx('move');show('title');S='title'};
+$('#btnSelBack').onclick=()=>{sfx('move');show('title');S='title';bgm('title')};
+$('#btnInfoBack').onclick=()=>{sfx('move');show('title');S='title';bgm('title')};
 $('#btnStart').onclick=()=>{initAudio();sfx('item');buildCards();show('select');S='select'};
 $('#btnGo').onclick=()=>{initAudio();toStory()};
 $('#btnRetry').onclick=()=>{S='story';startReady()};
-$('#btnCar').onclick=()=>{buildCards();show('select');S='select'};
-$('#mute').onclick=e=>{e.stopPropagation();muted=!muted;$('#mute').textContent=muted?'🔇':'🔊'};
+$('#btnCar').onclick=()=>{buildCards();show('select');S='select';bgm('title')};
+$('#btnHome').onclick=()=>{show('title');S='title';bgm('title')};
+$('#mute').onclick=e=>{e.stopPropagation();muted=!muted;$('#mute').textContent=muted?'🔇':'🔊';bgmMute()};
 document.addEventListener('visibilitychange',()=>{if(AC){if(document.hidden)AC.suspend();else AC.resume()}});
 
 /* ====================== 루프 ====================== */
@@ -837,7 +869,7 @@ function loop(ts){
  requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__game={get G(){return G},get S(){return S}};
+window.__game={get G(){return G},get S(){return S},get bgm(){return [bgmCur,Object.entries(BGM_EL).filter(([k,e])=>!e.paused).map(x=>x[0])]}};
 })();
 </script>
 </body>
