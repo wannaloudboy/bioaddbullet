@@ -58,6 +58,9 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .card .pv img{width:100%;height:100%;object-fit:contain}
 .card .pv canvas{width:3.4em;height:4.8em}
 .card b{font-size:1.25em;display:block}
+.card b.cnm{display:flex;align-items:center;flex-wrap:nowrap;gap:.35em;white-space:nowrap}
+.card b.cnm .dif{flex:none;white-space:nowrap}
+.card b.cnm .nmt{min-width:0}
 .card small{display:block;font-size:.76em;opacity:.8;margin-bottom:.2em}
 .stat{display:flex;align-items:center;gap:.4em;font-size:.8em}
 .stat i{font-style:normal;width:4.2em;flex:none}
@@ -193,7 +196,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div id="cards" style="width:100%;display:flex;flex-direction:column;gap:.55em"></div>
     <button class="btn" id="btnGo" style="margin-top:.3em">이걸로 간다!</button>
     <button class="btn alt" id="btnSelBack" style="font-size:1.05em;margin-top:.2em">← 이전 화면</button>
-    <div class="foot">※ ??? 는 플레이하면 알 수 있어요<div style="font-size:.7em;opacity:.35;margin-top:.3em;letter-spacing:.12em">hint : 1마1망1</div></div>
+    <div class="foot">※ ??? 는 플레이하면 알 수 있어요<div style="font-size:.7em;opacity:.35;margin-top:.3em;letter-spacing:.12em">hint : 2마2망2</div></div>
   </div>
 
   <div id="story" class="screen">
@@ -223,7 +226,7 @@ const laneX=i=>C.roadL+C.laneW*(i+.5);
 
 // 차량: load=키오스크 적재량(=생명력, 최대10), spd=스피드(최대10)
 const CARS=[
- {id:'kia',name:'1호차',sub:'KA4 카니발 · 블랙',load:10,spd:5,w:44,h:88,ability:'사고가 나면 탑승자는 반죽이 된다',diff:'초보'},
+ {id:'kia',name:'2호차',sub:'KA4 카니발 · 블랙',load:10,spd:5,w:44,h:88,ability:'사고가 나면 탑승자는 반죽이 된다',diff:'초보'},
  {id:'mabung',name:'마붕이',sub:'마세라티 콰트로포르테 · 블랙',load:5,spd:7,w:42,h:96,ability:'???',diff:'중수'},
  {id:'mangsha',name:'망샤차',sub:'벤츠 C클래스 카브리올레 · 화이트',load:3,spd:10,w:42,h:84,ability:'???',diff:'고수'}
 ];
@@ -944,7 +947,7 @@ function buildCards(){
  const box=$('#cards');box.innerHTML='';
  CARS.forEach((c,i)=>{
   const d=document.createElement('div');d.className='card'+(i===carSel?' sel':'');
-  d.innerHTML=`<div class="pv"></div><div style="flex:1"><b>${c.name} <span class="dif d${c.diff}">${c.diff==="히든"?"히든":c.diff+"용"}</span></b><small>${c.sub}</small>
+  d.innerHTML=`<div class="pv"></div><div style="flex:1"><b class="cnm"><span class="nmt" style="font-size:${c.name.length>8?".74em":"1em"}">${c.name}</span><span class="dif d${c.diff}">${c.diff==="히든"?"히든":c.diff+"용"}</span></b><small>${c.sub}</small>
   <div class="stat"><i>키오스크 적재</i><div class="bar d"><span style="width:${c.load*10}%"></span></div><u>${c.load}</u></div>
   <div class="stat"><i>스피드</i><div class="bar"><span style="width:${c.spd*10}%"></span></div><u>${c.spd}</u></div>
   <div class="abil">고유효과: ${c.ability.startsWith("?")||c.id==="kia"?"("+c.ability+")":c.ability}</div></div>`;
@@ -1245,7 +1248,7 @@ const INFO={
  how:()=>`<div class="bx"><b>조작</b><br>좌우로 <b>스와이프</b>하면 옆 차선으로 한 칸 이동! (한 번 밀면 한 칸만 움직여요) 화면 좌/우를 탭해도 됩니다.</div>
  <div class="bx"><b>규칙</b><br>장애물에 부딪히면 트렁크의 키오스크가 1대씩 줄어요. 0대가 되면 배송 실패! 논현동까지 최대한 많이 지켜서 도착하세요.</div>
  <div class="bx"><b>코스</b><br>경기도 광주 → 성남 → 수서 → 청담 → 신사 → 논현<br>• <b>수서</b>: GTX 연장공사, 중장비와 라바콘<br>• <b>청담</b>: 배달기사 출입금지 바리케이드<br>• <b>신사</b>: 강남 불법의료 의사 보스전</div>
- <div class="bx"><b>차량</b><br>1호차 <b>초보용</b> (적재 10 / 속도 5)<br>마붕이 <b>중수용</b> (적재 5 / 속도 7)<br>망샤차 <b>고수용</b> (적재 3 / 속도 10)<br>적재량이 곧 생명력, 속도가 빠를수록 어려워요.</div>`,
+ <div class="bx"><b>차량</b><br>2호차 <b>초보용</b> (적재 10 / 속도 5)<br>마붕이 <b>중수용</b> (적재 5 / 속도 7)<br>망샤차 <b>고수용</b> (적재 3 / 속도 10)<br>적재량이 곧 생명력, 속도가 빠를수록 어려워요.</div>`,
  story:()=>`<div class="bx">경기도 광주 물류창고. 하얀 <b>키오스크 10대</b>가 출고를 기다리고 있다. 남자 둘이서 낑낑대며 카니발 트렁크에 겨우 밀어 넣었다.</div>
  <div class="bx">목적지는 강남 논현동 회사! 그런데 가는 길이 순탄치 않다. 수서에선 GTX 공사판, 청담에선 배달기사 출입금지를 외치는 아파트의 갑질, 신사에선 정체불명의 <b>불법의료 의사</b>까지!</div>
  <div class="bx">"키오스크를 지켜라!" 오늘 안에 논현동에 총알배송 해낼 수 있을까?</div>`,
